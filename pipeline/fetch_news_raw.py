@@ -16,6 +16,7 @@ import gzip
 import html
 import json
 import math
+import os
 import pickle
 import re
 import threading
@@ -117,6 +118,9 @@ def fetch_company_announcements(code, name, start_date, end_date):
 
 
 def load_token():
+    token = os.environ.get("TUSHARE_TOKEN", "").strip()
+    if token:
+        return token
     for p in (ROOT / ".env", ROOT.parent / ".env", ROOT.parent / "theme-radar" / ".env"):
         if p.exists():
             m = re.search(r"(?m)^\s*TUSHARE_TOKEN\s*=\s*([^\r\n]+)", p.read_text(encoding="utf-8-sig"))

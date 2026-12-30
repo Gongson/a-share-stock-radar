@@ -6,6 +6,7 @@ import argparse
 import gzip
 import json
 import math
+import os
 import pickle
 import re
 import threading
@@ -29,6 +30,9 @@ SHANGHAI = ZoneInfo("Asia/Shanghai")
 
 
 def load_token() -> str:
+    token = os.environ.get("TUSHARE_TOKEN", "").strip()
+    if token:
+        return token
     for path in (ROOT / ".env", WORKSPACE / ".env", THEME_ROOT / ".env", Path.cwd() / ".env"):
         if path.exists():
             raw = path.read_text(encoding="utf-8-sig")
