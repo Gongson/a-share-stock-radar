@@ -1,0 +1,9 @@
+.env
+data/cache/
+data/directions.json
+data/stock_dashboard.json
+node_modules/
+dist/
+*.log
+.tmp-*
+vendor/
