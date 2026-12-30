@@ -1,18 +1,7 @@
 name: Daily stock radar
 
 on:
-  schedule:
-    # GitHub Actions cron is UTC. 00:00 UTC = 08:00 Asia/Shanghai (same date).
-    - cron: "0 0 * * *"
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "pipeline/**"
-      - "public/**"
-      - "server.mjs"
-      - "package.json"
-      - ".github/workflows/daily-pages.yml"
 
 permissions:
   contents: write
