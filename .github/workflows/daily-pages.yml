@@ -1,0 +1,130 @@
+name: Daily stock radar
+
+on:
+  schedule:
+    # GitHub Actions cron is UTC. 00:00 UTC = 08:00 Asia/Shanghai (same date).
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "pipeline/**"
+      - "public/**"
+      - "server.mjs"
+      - "package.json"
+      - ".github/workflows/daily-pages.yml"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout stock radar
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout public theme radar for the direction layer
+        uses: actions/checkout@v4
+        with:
+          repository: Gongson/a-share-theme-radar
+          ref: main
+          path: vendor/theme-radar
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pipeline/requirements.txt
+            vendor/theme-radar/pipeline/requirements.txt
+
+      - name: Install pipeline dependencies
+        run: >-
+          python -m pip install
+          -r pipeline/requirements.txt
+          -r vendor/theme-radar/pipeline/requirements.txt
+
+      - name: Fetch theme-radar raw snapshot
+        env:
+          TUSHARE_TOKEN: ${{ secrets.TUSHARE_TOKEN }}
+        run: python vendor/theme-radar/pipeline/fetch_raw.py --days 260 --recent 25
+
+      - name: Compute theme-radar scores
+        run: python vendor/theme-radar/pipeline/compute_dashboard.py
+
+      - name: Select at most five main directions
+        run: >-
+          python pipeline/select_directions.py
+          --theme-dashboard vendor/theme-radar/data/dashboard.json
+          --theme-raw vendor/theme-radar/data/cache/raw_snapshot.pkl.gz
+          --out data/directions.json
+
+      - name: Fetch stock-level raw data
+        env:
+          TUSHARE_TOKEN: ${{ secrets.TUSHARE_TOKEN }}
+        run: >-
+          python pipeline/fetch_stock_raw.py
+          --theme-raw vendor/theme-radar/data/cache/raw_snapshot.pkl.gz
+          --directions data/directions.json
+          --out data/cache/stock_raw.pkl.gz
+
+      - name: Fetch CNINFO announcements and Tushare major news
+        env:
+          TUSHARE_TOKEN: ${{ secrets.TUSHARE_TOKEN }}
+        run: python pipeline/fetch_news_raw.py --out data/cache/news_raw.pkl.gz
+
+      - name: Compute 31 stock indicators and V0.2.1 dashboard JSON
+        run: python pipeline/compute_stock_dashboard.py
+
+      - name: Build daily report
+        run: >-
+          python pipeline/build_report.py
+          --out reports/latest.md
+          --archive-dir reports/archive
+          --site-url "https://gongson.github.io/a-share-stock-radar/"
+
+      - name: Build static dashboard
+        run: python pipeline/build_static.py
+
+      - name: Commit daily report
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/latest.md reports/archive
+          if [ -n "$(git status --porcelain)" ]; then
+            git commit -m "chore: update stock radar report $(TZ=Asia/Shanghai date +%F)"
+            git push
+          else
+            echo "No report changes to commit"
+          fi
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

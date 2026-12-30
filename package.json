@@ -1,0 +1,13 @@
+{
+  "name": "stock-radar",
+  "version": "0.2.1",
+  "private": true,
+  "type": "module",
+  "description": "A-share stock trend-following radar based on the V0.2.1 indicator dictionary",
+  "scripts": {
+    "start": "node server.mjs",
+    "compute": "python pipeline/compute_stock_dashboard.py",
+    "build:static": "python pipeline/build_static.py",
+    "build:report": "python pipeline/build_report.py"
+  }
+}
