@@ -4,6 +4,10 @@
 
 > 当前是 **可解释的原型评分**：分项公式与真实数据已经落地，但最终权重、门槛和角色阈值尚未经过滚动回测校准。不是投资建议。
 
+**公网看板：** <https://gongson.github.io/a-share-stock-radar/>  
+**公开仓库：** <https://github.com/Gongson/a-share-stock-radar>  
+GitHub Actions 每天北京时间约 08:00 自动抓取、计算并重新部署；当前首次公开版本已验证可访问。
+
 ## 当前快照
 
 - 数据日：**2026-12-29**；新闻盘前截止：`2026-12-30T01:03:57+08:00`
@@ -162,8 +166,8 @@ $env:PYTHONUTF8 = '1'
 
 ## GitHub Pages 自动更新
 
-- 目标仓库：公开仓库 `Gongson/a-share-stock-radar`
-- 目标公网地址：<https://gongson.github.io/a-share-stock-radar/>
+- 公开仓库：`Gongson/a-share-stock-radar`
+- 公网看板：<https://gongson.github.io/a-share-stock-radar/>
 - 工作流：`.github/workflows/daily-pages.yml`
 - 定时：`00:00 UTC` = **北京时间每天 08:00**；也支持手动 `workflow_dispatch` 和向 `main` 推送代码触发
 - Secret：`TUSHARE_TOKEN`，仅在抓取步骤通过环境变量读取，不写入代码、前端、缓存或报告
